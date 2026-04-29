@@ -31,6 +31,7 @@
 use crate::common::{validate_int, IntegerOrSdlError};
 use crate::get_error;
 use crate::pixels;
+use crate::properties::Properties;
 use crate::rect::Point;
 use crate::rect::Rect;
 use crate::surface::{Surface, SurfaceContext, SurfaceRef};
@@ -1177,6 +1178,41 @@ impl<T> TextureCreator<T> {
         }
     }
 
+    /// Create a texture for a rendering context with the specified properties.
+    // FIXME: example!
+    #[doc(alias = "SDL_CreateTextureWithProperties")]
+    #[cfg(not(feature = "unsafe_textures"))]
+    pub fn create_texture_with_properties(
+        &self,
+        props: &Properties,
+    ) -> Result<Texture<'_>, TextureValueError> {
+        use self::TextureValueError::*;
+        let result =
+            unsafe { sys::render::SDL_CreateTextureWithProperties(self.context.raw, props.raw()) };
+        if result.is_null() {
+            Err(SdlError(get_error()))
+        } else {
+            unsafe { Ok(self.raw_create_texture(result)) }
+        }
+    }
+
+    /// Create a texture for a rendering context with the specified properties.
+    #[doc(alias = "SDL_CreateTextureWithProperties")]
+    #[cfg(feature = "unsafe_textures")]
+    pub fn create_texture_with_properties(
+        &self,
+        props: &Properties,
+    ) -> Result<Texture, TextureValueError> {
+        use self::TextureValueError::*;
+        let result =
+            unsafe { sys::render::SDL_CreateTextureWithProperties(self.context.raw, props.raw()) };
+        if result.is_null() {
+            Err(SdlError(get_error()))
+        } else {
+            unsafe { Ok(self.raw_create_texture(result)) }
+        }
+    }
+
     /// Create a texture from its raw `SDL_Texture`.
     #[cfg(not(feature = "unsafe_textures"))]
     #[inline]
@@ -1856,6 +1892,27 @@ impl<T: RenderTarget> Canvas<T> {
         let result = unsafe {
             sys::render::SDL_CreateTextureFromSurface(self.context.raw, surface.as_ref().raw())
         };
+        if result.is_null() {
+            Err(SdlError(get_error()))
+        } else {
+            unsafe { Ok(self.raw_create_texture(result)) }
+        }
+    }
+
+    /// Create a texture for a rendering context with the specified properties.
+    ///
+    /// # Notes
+    ///
+    /// Note that this method is only accessible in Canvas with the `unsafe_textures` feature.
+    #[doc(alias = "SDL_CreateTextureWithProperties")]
+    #[cfg(feature = "unsafe_textures")]
+    pub fn create_texture_with_properties(
+        &self,
+        props: &Properties,
+    ) -> Result<Texture, TextureValueError> {
+        use self::TextureValueError::*;
+        let result =
+            unsafe { sys::render::SDL_CreateTextureWithProperties(self.context.raw, props.raw()) };
         if result.is_null() {
             Err(SdlError(get_error()))
         } else {
